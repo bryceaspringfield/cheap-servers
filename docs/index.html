@@ -52,6 +52,7 @@ td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
 <input type="search" id="q" placeholder="Search titles (e.g. m920q, 8500t, wii)">
 <h3>Rank by</h3>
 <select id="rank">
+<option value="deal">Best deal (Qwen value minus total)</option>
 <option value="value">Value score per dollar</option>
 <option value="cpu">Cost per 1,000 CPU marks</option>
 <option value="gpu">Cost per 1,000 GPU marks</option>
@@ -91,6 +92,7 @@ td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
 <div class="chips" id="buying"></div>
 <label><input type="checkbox" id="noparts" checked> Hide for parts or not working</label>
 <label><input type="checkbox" id="nolock" checked> Hide BIOS-locked or managed</label>
+<label><input type="checkbox" id="nolive" checked> Exclude eBay Live sellers</label>
 <label>Hidden sellers <span id="hidsl"></span></label>
 <label>Seller feedback at least <input type="number" id="minfb" value="95" min="0" max="100" step="0.5">%</label>
 </aside>
@@ -102,10 +104,10 @@ td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const COLS=[['img',''],['t','Listing'],['sl','Seller'],['eff_tot','Total'],['cs','CPU'],['gs','GPU'],['ram','RAM'],['sto','Storage'],['metric','Rank metric']];
+const COLS=[['img',''],['t','Listing'],['sl','Seller'],['eff_tot','Total'],['qv','Value'],['bid','Bid up to'],['cs','CPU'],['gs','GPU'],['ram','RAM'],['sto','Storage'],['metric','Rank metric']];
 const RANK={value:['Value per $',r=>r.value,-1],cpu:['$ per 1k CPU',r=>r.cs?r.unit/r.cs*1000:null,1],gpu:['$ per 1k GPU',r=>r.gs?r.unit/r.gs*1000:null,1],
 ram:['$ per GB RAM',r=>r.ramf?r.unit/r.ramf:null,1],sto:['$ per TB',r=>r.stof?r.unit/r.stof*1000:null,1],eff:['CPU marks per W',r=>r.cs&&r.tdp?r.cs/r.tdp:null,-1],
-st:['$ per 1k single-thread',r=>r.st?r.unit/r.st*1000:null,1],tot:['Price per machine',r=>r.unit,1],cs:['CPU marks',r=>r.cs,-1]};
+st:['$ per 1k single-thread',r=>r.st?r.unit/r.st*1000:null,1],tot:['Price per machine',r=>r.unit,1],cs:['CPU marks',r=>r.cs,-1],deal:['Value minus total',r=>r.gap,-1]};
 let D=null,rows=[],shown=200,sortKey=null,sortDir=1;
 const fmt=(v,d=0)=>v==null||isNaN(v)?'':v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 const money=v=>v==null?'':'$'+fmt(v,v<10?2:0);
@@ -117,6 +119,7 @@ function saveHid(){localStorage.setItem('hidden_sellers',JSON.stringify([...HID]
   for(const b of $('hidsl').querySelectorAll('button'))b.onclick=()=>{HID.delete(b.dataset.s);saveHid();run()}}
 document.addEventListener('click',e=>{const b=e.target.closest('.hide');if(!b)return;HID.add(b.dataset.s);saveHid();run()});
 function run(){
+  for(const r of D.rows){r.bid=r.qv!=null&&r.sk?Math.max(0,r.qv-(r.s||0)):null;r.gap=r.qv!=null?r.qv-r.tot:null}
   for(const k of ['cpu','gpu','ram','sto','eff'])$('w_'+k+'_v').textContent=$('w_'+k).value;
   const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),maxp=+$('maxp').value||D.max,F=picked('forms'),B=picked('brands'),BY=picked('buying');
   const fill=$('fill').checked,rc=+$('ramcost').value||0,sc=+$('ssdcost').value||0;
@@ -139,6 +142,7 @@ function run(){
     if(maxtdp&&!(r.tdp&&r.tdp<=maxtdp))continue;
     if(minfb&&r.fb&&+r.fb<minfb)continue;
     if(HID.has(r.sl))continue;
+    if(r.live&&$('nolive').checked)continue;
     if(!F.has(r.f)||!B.has(r.br))continue;
     if(!r.b.split('/').some(x=>BY.has(BUY[x]||x)))continue;
     if(q.length){const t=(r.t+' '+r.cpu+' '+r.gpu).toLowerCase();if(!q.every(w=>t.includes(w)))continue}
@@ -166,8 +170,10 @@ function draw(){
     const tags=(r.c?'<span class="tag">'+r.c+'</span>':'')+r.b.split('/').map(x=>'<span class="tag'+(x==='AUCTION'?' a':'')+'">'+(BUY[x]||x)+(x==='AUCTION'&&r.bids!=null?' · '+r.bids+' bids':'')+'</span>').join('')+(r.parts?'<span class="tag r">Parts</span>':'')+(r.pt?'<span class="tag a">Parts listing, tested</span>':'')+(r.lock?'<span class="tag r">Locked</span>':'')+(r.added.length?'<span class="tag g">+ '+r.added.join(', ')+'</span>':'');
     return '<tr'+(i<3?' class="best"':'')+'><td>'+(r.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+r.img.replace(/s-l\d+\./,'s-l140.')+'" onerror="if(!this.dataset.p){this.dataset.p=1;this.src=\'https://wsrv.nl/?w=112&url=\'+encodeURIComponent(this.src)}">':'')+'</td>'+
     '<td class="t"><a href="'+r.u+'" target="_blank" rel="noopener">'+r.t.replace(/</g,'&lt;')+'</a><div class="sub">'+tags+' '+r.f+(r.loc?' · '+r.loc:'')+(r.n?' · '+r.n:'')+'</div></td>'+
-    '<td class="sl">'+(r.sl?'<a href="https://www.ebay.com/usr/'+encodeURIComponent(r.sl)+'" target="_blank" rel="noopener">'+r.sl.replace(/</g,'&lt;')+'</a> <button class="hide" data-s="'+r.sl.replace(/"/g,'&quot;')+'" title="Hide this seller">✕</button>':'')+'<div class="sub">'+(r.fb?r.fb+'% positive':'')+'</div></td>'+
+    '<td class="sl">'+(r.sl?'<a href="https://www.ebay.com/usr/'+encodeURIComponent(r.sl)+'" target="_blank" rel="noopener">'+r.sl.replace(/</g,'&lt;')+'</a>'+(r.live?' <span class="tag a">Live</span>':'')+' <button class="hide" data-s="'+r.sl.replace(/"/g,'&quot;')+'" title="Hide this seller">✕</button>':'')+'<div class="sub">'+(r.fb?r.fb+'% positive':'')+'</div></td>'+
     '<td class="n">'+money(r.ep)+'<div class="sub">'+money(r.p)+(r.sk?(r.s?' + '+money(r.s):' + free'):' + ?')+(r.added.length?' + parts':'')+(r.qn>1?'<br>lot of '+r.qn+' · '+money(r.unit)+' each':'')+'</div></td>'+
+    '<td class="n">'+(r.qv==null?'':money(r.qv))+'<div class="sub" title="'+(r.qw||'').replace(/"/g,'&quot;')+'">'+(r.qw||'')+'</div></td>'+
+    '<td class="n">'+(r.bid==null?'':'<b'+(r.bid>=r.p?' style="color:#1a7f37"':'')+'>'+money(r.bid)+'</b>')+'<div class="sub">'+(r.qv==null?'':r.sk?'value − '+money(r.s||0)+' delivery':'delivery unknown')+'</div></td>'+
     '<td class="n">'+fmt(r.cs)+'<div class="sub">'+(r.cpu||'').replace(/ @.*/,'')+(r.cores?' · '+r.cores+'c':'')+(r.tdp?' · '+r.tdp+' W':'')+'</div></td>'+
     '<td class="n">'+fmt(r.gs)+'<div class="sub">'+(r.gpu||'')+'</div></td>'+
     '<td class="n">'+(r.ramf==null?'':fmt(r.ramf,r.ramf<1?3:0)+' GB')+'</td>'+
