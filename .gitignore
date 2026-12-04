@@ -1,0 +1,5 @@
+.temp/
+__pycache__/
+20_listings/output/
+10_benchmarks/output/
+docs/data.json

@@ -1,0 +1,53 @@
+query	category_ids
+thinkcentre tiny	171957
+thinkcentre m700 OR m710q OR m715q OR m720q OR m910q OR m920q OR m75q	171957
+thinkcentre sff	171957
+thinkcentre	171957
+elitedesk mini	171957
+elitedesk 800	171957
+elitedesk 705	171957
+elitedesk	171957
+prodesk mini	171957
+prodesk 400 OR prodesk 600	171957
+prodesk	171957
+optiplex micro	171957
+optiplex sff	171957
+optiplex 3050 OR optiplex 3060 OR optiplex 3070 OR optiplex 3080	171957
+optiplex 5050 OR optiplex 5060 OR optiplex 5070 OR optiplex 5080	171957
+optiplex 7040 OR optiplex 7050 OR optiplex 7060 OR optiplex 7070 OR optiplex 7080	171957
+optiplex	171957
+intel nuc	171957
+fujitsu esprimo	171957
+acer veriton	171957
+mini pc	171957
+thin client	171957
+wyse 5070	171957
+hp t620 OR hp t630 OR hp t640 OR hp t730 OR hp t740	171957
+mac mini	171957
+precision tower	171957
+z240 OR z2 mini	171957
+thinkstation	171957
+desktop computer i5	171957
+desktop computer i7	171957
+desktop computer ryzen	171957
+laptop i5 8gb	177
+thinkpad	177
+latitude	177
+elitebook	177
+chromebook	177
+nintendo wii console	139971
+playstation 3 console	139971
+xbox 360 console	139971
+raspberry pi	175673
+poweredge r620	11211
+poweredge r720	11211
+poweredge r630 OR poweredge r730	11211
+poweredge t320 OR poweredge t420 OR poweredge t620	11211
+proliant dl360p OR proliant dl380p	11211
+proliant dl360 gen9 OR proliant dl380 gen9	11211
+proliant ml350	11211
+supermicro server	11211
+dual xeon server	11211
+hp z620 OR hp z820 OR hp z640 OR hp z840	179
+dell precision t5610 OR t7610 OR t5810 OR t7810	179
+lenovo thinkstation d30 OR c30 OR p500 OR p700	179
