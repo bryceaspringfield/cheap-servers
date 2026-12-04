@@ -22,6 +22,14 @@ def prompt(rows):
 
 
 def value(rows):
+    for attempt in range(4):
+        got = value_once(rows)
+        if got:
+            return got
+    return {}
+
+
+def value_once(rows):
     try:
         t = qwen_farm.ask(prompt(rows), system=SYSTEM, effort='low', max_tokens=8000)
         t = t if isinstance(t, str) else t.get('text', '')

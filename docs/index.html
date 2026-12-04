@@ -182,7 +182,7 @@ function draw(){
   $('more').style.display=rows.length>shown?'':'none';
 }
 saveHid();
-fetch('data.json').then(r=>r.json()).then(d=>{
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
   D=d;$('maxp').value=d.max;$('maxp').max=d.max;
   $('meta').textContent='Updated '+d.pulled+' · eBay US, up to $'+d.max+' with delivery to '+d.zip;
   const cnt=k=>[...new Set(d.rows.map(r=>r[k]))].sort((a,b)=>d.rows.filter(r=>r[k]===b).length-d.rows.filter(r=>r[k]===a).length);
