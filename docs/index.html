@@ -40,6 +40,7 @@ td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
 .tag.a{background:#fff2cc;color:#6b4e00}
 .tag.g{background:#dff3e3;color:#1c5b2b}
 .best{background:#f3fbf5}
+.sl{font-size:13px;max-width:140px;word-break:break-all}.hide,.unhide{border:1px solid #ccc;background:#fff;border-radius:4px;cursor:pointer;font-size:11px;padding:0 4px}
 #more{margin:10px 0;padding:6px 14px}
 @media(max-width:900px){#wrap{display:block}aside{width:auto;position:static;max-height:none;border-right:0;border-bottom:1px solid #dde1e6}}
 </style>
@@ -90,6 +91,7 @@ td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
 <div class="chips" id="buying"></div>
 <label><input type="checkbox" id="noparts" checked> Hide for parts or not working</label>
 <label><input type="checkbox" id="nolock" checked> Hide BIOS-locked or managed</label>
+<label>Hidden sellers <span id="hidsl"></span></label>
 <label>Seller feedback at least <input type="number" id="minfb" value="95" min="0" max="100" step="0.5">%</label>
 </aside>
 <main>
@@ -100,7 +102,7 @@ td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const COLS=[['img',''],['t','Listing'],['eff_tot','Total'],['cs','CPU'],['gs','GPU'],['ram','RAM'],['sto','Storage'],['metric','Rank metric']];
+const COLS=[['img',''],['t','Listing'],['sl','Seller'],['eff_tot','Total'],['cs','CPU'],['gs','GPU'],['ram','RAM'],['sto','Storage'],['metric','Rank metric']];
 const RANK={value:['Value per $',r=>r.value,-1],cpu:['$ per 1k CPU',r=>r.cs?r.unit/r.cs*1000:null,1],gpu:['$ per 1k GPU',r=>r.gs?r.unit/r.gs*1000:null,1],
 ram:['$ per GB RAM',r=>r.ramf?r.unit/r.ramf:null,1],sto:['$ per TB',r=>r.stof?r.unit/r.stof*1000:null,1],eff:['CPU marks per W',r=>r.cs&&r.tdp?r.cs/r.tdp:null,-1],
 st:['$ per 1k single-thread',r=>r.st?r.unit/r.st*1000:null,1],tot:['Price per machine',r=>r.unit,1],cs:['CPU marks',r=>r.cs,-1]};
@@ -110,6 +112,10 @@ const money=v=>v==null?'':'$'+fmt(v,v<10?2:0);
 function chips(id,vals){const el=$(id);el.innerHTML='';for(const v of vals){const l=document.createElement('label');l.className='on';l.innerHTML='<input type="checkbox" checked>'+v;l.querySelector('input').onchange=e=>{l.classList.toggle('on',e.target.checked);run()};el.append(l)}}
 const picked=id=>new Set([...$(id).querySelectorAll('label')].filter(l=>l.classList.contains('on')).map(l=>l.textContent));
 function median(a){a=a.filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[a.length>>1]:1}
+const HID=new Set(JSON.parse(localStorage.getItem('hidden_sellers')||'[]'));
+function saveHid(){localStorage.setItem('hidden_sellers',JSON.stringify([...HID]));$('hidsl').innerHTML=HID.size?[...HID].map(x=>'<button class="unhide" data-s="'+x.replace(/"/g,'&quot;')+'" title="Show this seller again">'+x.replace(/</g,'&lt;')+' ✕</button>').join(' '):'(none)';
+  for(const b of $('hidsl').querySelectorAll('button'))b.onclick=()=>{HID.delete(b.dataset.s);saveHid();run()}}
+document.addEventListener('click',e=>{const b=e.target.closest('.hide');if(!b)return;HID.add(b.dataset.s);saveHid();run()});
 function run(){
   for(const k of ['cpu','gpu','ram','sto','eff'])$('w_'+k+'_v').textContent=$('w_'+k).value;
   const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),maxp=+$('maxp').value||D.max,F=picked('forms'),B=picked('brands'),BY=picked('buying');
@@ -132,6 +138,7 @@ function run(){
     if(mincores&&!(r.cores>=mincores))continue;
     if(maxtdp&&!(r.tdp&&r.tdp<=maxtdp))continue;
     if(minfb&&r.fb&&+r.fb<minfb)continue;
+    if(HID.has(r.sl))continue;
     if(!F.has(r.f)||!B.has(r.br))continue;
     if(!r.b.split('/').some(x=>BY.has(BUY[x]||x)))continue;
     if(q.length){const t=(r.t+' '+r.cpu+' '+r.gpu).toLowerCase();if(!q.every(w=>t.includes(w)))continue}
@@ -157,8 +164,9 @@ function draw(){
   const best=rows.length?rows[0].metric:null;
   $('tb').innerHTML=rows.slice(0,shown).map((r,i)=>{
     const tags=(r.c?'<span class="tag">'+r.c+'</span>':'')+r.b.split('/').map(x=>'<span class="tag'+(x==='AUCTION'?' a':'')+'">'+(BUY[x]||x)+(x==='AUCTION'&&r.bids!=null?' · '+r.bids+' bids':'')+'</span>').join('')+(r.parts?'<span class="tag r">Parts</span>':'')+(r.pt?'<span class="tag a">Parts listing, tested</span>':'')+(r.lock?'<span class="tag r">Locked</span>':'')+(r.added.length?'<span class="tag g">+ '+r.added.join(', ')+'</span>':'');
-    return '<tr'+(i<3?' class="best"':'')+'><td>'+(r.img?'<img loading="lazy" src="'+r.img+'">':'')+'</td>'+
-    '<td class="t"><a href="'+r.u+'" target="_blank" rel="noopener">'+r.t.replace(/</g,'&lt;')+'</a><div class="sub">'+tags+' '+r.f+(r.loc?' · '+r.loc:'')+(r.fb?' · '+r.fb+'%':'')+(r.n?' · '+r.n:'')+'</div></td>'+
+    return '<tr'+(i<3?' class="best"':'')+'><td>'+(r.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+r.img.replace(/s-l\d+\./,'s-l140.')+'" onerror="if(!this.dataset.p){this.dataset.p=1;this.src=\'https://wsrv.nl/?w=112&url=\'+encodeURIComponent(this.src)}">':'')+'</td>'+
+    '<td class="t"><a href="'+r.u+'" target="_blank" rel="noopener">'+r.t.replace(/</g,'&lt;')+'</a><div class="sub">'+tags+' '+r.f+(r.loc?' · '+r.loc:'')+(r.n?' · '+r.n:'')+'</div></td>'+
+    '<td class="sl">'+(r.sl?'<a href="https://www.ebay.com/usr/'+encodeURIComponent(r.sl)+'" target="_blank" rel="noopener">'+r.sl.replace(/</g,'&lt;')+'</a> <button class="hide" data-s="'+r.sl.replace(/"/g,'&quot;')+'" title="Hide this seller">✕</button>':'')+'<div class="sub">'+(r.fb?r.fb+'% positive':'')+'</div></td>'+
     '<td class="n">'+money(r.ep)+'<div class="sub">'+money(r.p)+(r.sk?(r.s?' + '+money(r.s):' + free'):' + ?')+(r.added.length?' + parts':'')+(r.qn>1?'<br>lot of '+r.qn+' · '+money(r.unit)+' each':'')+'</div></td>'+
     '<td class="n">'+fmt(r.cs)+'<div class="sub">'+(r.cpu||'').replace(/ @.*/,'')+(r.cores?' · '+r.cores+'c':'')+(r.tdp?' · '+r.tdp+' W':'')+'</div></td>'+
     '<td class="n">'+fmt(r.gs)+'<div class="sub">'+(r.gpu||'')+'</div></td>'+
@@ -167,6 +175,7 @@ function draw(){
     '<td class="n">'+(r.metric==null?'':fmt(r.metric,r.metric<10?2:0))+'</td></tr>'}).join('');
   $('more').style.display=rows.length>shown?'':'none';
 }
+saveHid();
 fetch('data.json').then(r=>r.json()).then(d=>{
   D=d;$('maxp').value=d.max;$('maxp').max=d.max;
   $('meta').textContent='Updated '+d.pulled+' · eBay US, up to $'+d.max+' with delivery to '+d.zip;
