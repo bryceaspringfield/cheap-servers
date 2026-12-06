@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cheap server hardware</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d232a;background:#f5f6f8}
+header{padding:12px 18px;background:#1d232a;color:#fff;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+header span{color:#b8c0c8;font-size:13px}
+#wrap{display:flex;align-items:flex-start}
+aside{width:290px;flex:none;padding:12px 14px;background:#fff;border-right:1px solid #dde1e6;position:sticky;top:0;max-height:100vh;overflow:auto}
+aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5b6773;margin:14px 0 6px}
+aside label{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:13px}
+aside input[type=number]{width:72px}
+aside input[type=range]{flex:1}
+aside select,aside input[type=search]{width:100%;padding:4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips label{margin:0;padding:2px 7px;border:1px solid #cfd5db;border-radius:12px;cursor:pointer;font-size:12px}
+.chips input{display:none}
+.chips label.on{background:#1d232a;color:#fff;border-color:#1d232a}
+.w{display:grid;grid-template-columns:70px 1fr 26px;align-items:center;gap:6px;font-size:13px;margin:2px 0}
+main{flex:1;min-width:0;padding:10px 14px}
+#stats{margin:4px 0 8px;color:#5b6773}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}
+th,td{padding:5px 7px;border-bottom:1px solid #eceff2;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#eef1f4;cursor:pointer;white-space:nowrap;font-weight:600;z-index:1}
+th.s::after{content:" ▼";font-size:10px}
+th.s.up::after{content:" ▲"}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.t{max-width:380px}
+td.t a{color:#0b57d0;text-decoration:none}
+td.t a:hover{text-decoration:underline}
+td img{width:56px;height:56px;object-fit:contain;background:#f5f6f8}
+.sub{color:#6b7580;font-size:12px}
+.tag{display:inline-block;padding:0 5px;border-radius:3px;font-size:11px;margin-right:3px;background:#eef1f4}
+.tag.r{background:#fde2e1;color:#8a1c14}
+.tag.a{background:#fff2cc;color:#6b4e00}
+.tag.g{background:#dff3e3;color:#1c5b2b}
+.best{background:#f3fbf5}
+.sl{font-size:13px;max-width:140px;word-break:break-all}.hide,.unhide{border:1px solid #ccc;background:#fff;border-radius:4px;cursor:pointer;font-size:11px;padding:0 4px}
+#more{margin:10px 0;padding:6px 14px}
+@media(max-width:900px){#wrap{display:block}aside{width:auto;position:static;max-height:none;border-right:0;border-bottom:1px solid #dde1e6}}
+</style>
+</head>
+<body>
+<header><h1>Cheap server hardware</h1><span id="meta"></span></header>
+<div id="wrap">
+<aside>
+<input type="search" id="q" placeholder="Search titles (e.g. m920q, 8500t, wii)">
+<h3>Rank by</h3>
+<select id="rank">
+<option value="deal">Best deal (Qwen value minus total)</option>
+<option value="value">Value score per dollar</option>
+<option value="cpu">Cost per 1,000 CPU marks</option>
+<option value="gpu">Cost per 1,000 GPU marks</option>
+<option value="ram">Cost per GB of RAM</option>
+<option value="sto">Cost per TB of storage</option>
+<option value="eff">CPU marks per watt (TDP)</option>
+<option value="st">Cost per 1,000 single-thread marks</option>
+<option value="tot">Lowest price per machine</option>
+<option value="cs">Highest CPU score</option>
+</select>
+<h3>Value score weights</h3>
+<div class="w"><span>CPU</span><input type="range" id="w_cpu" min="0" max="5" value="3"><b id="w_cpu_v"></b></div>
+<div class="w"><span>GPU</span><input type="range" id="w_gpu" min="0" max="5" value="0"><b id="w_gpu_v"></b></div>
+<div class="w"><span>RAM</span><input type="range" id="w_ram" min="0" max="5" value="2"><b id="w_ram_v"></b></div>
+<div class="w"><span>Storage</span><input type="range" id="w_sto" min="0" max="5" value="1"><b id="w_sto_v"></b></div>
+<div class="w"><span>Efficiency</span><input type="range" id="w_eff" min="0" max="5" value="0"><b id="w_eff_v"></b></div>
+<h3>Price</h3>
+<label>Total with delivery up to $<input type="number" id="maxp" min="0" max="100" step="5"></label>
+<label><input type="checkbox" id="shipknown" checked> Delivery cost stated</label>
+<label><input type="checkbox" id="fill" checked> Add parts to fill an empty machine</label>
+<label>&nbsp;&nbsp;8 GB RAM $<input type="number" id="ramcost" value="12" min="0"></label>
+<label>&nbsp;&nbsp;256 GB SSD $<input type="number" id="ssdcost" value="15" min="0"></label>
+<h3>Hardware</h3>
+<label>RAM at least <input type="number" id="minram" value="0" min="0" step="4"> GB</label>
+<label>Storage at least <input type="number" id="minsto" value="0" min="0" step="64"> GB</label>
+<label>CPU score at least <input type="number" id="mincpu" value="0" min="0" step="500"></label>
+<label>CPU cores at least <input type="number" id="mincores" value="0" min="0"></label>
+<label>CPU TDP at most <input type="number" id="maxtdp" value="" min="0" step="5"> W</label>
+<label><input type="checkbox" id="ssd"> SSD only</label>
+<label><input type="checkbox" id="dgpu"> Discrete GPU only</label>
+<label><input type="checkbox" id="known" checked> CPU identified</label>
+<h3>Form factor</h3>
+<div class="chips" id="forms"></div>
+<h3>Brand</h3>
+<div class="chips" id="brands"></div>
+<h3>Listing</h3>
+<div class="chips" id="buying"></div>
+<label><input type="checkbox" id="noparts" checked> Hide for parts or not working</label>
+<label><input type="checkbox" id="nolock" checked> Hide BIOS-locked or managed</label>
+<label><input type="checkbox" id="nolive" checked> Exclude eBay Live sellers</label>
+<label>Hidden sellers <span id="hidsl"></span></label>
+<label>Seller feedback at least <input type="number" id="minfb" value="95" min="0" max="100" step="0.5">%</label>
+</aside>
+<main>
+<div id="stats"></div>
+<table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table>
+<button id="more">Show more</button>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const COLS=[['img',''],['t','Listing'],['sl','Seller'],['eff_tot','Total'],['qv','Value'],['bid','Bid up to'],['cs','CPU'],['gs','GPU'],['ram','RAM'],['sto','Storage'],['metric','Rank metric']];
+const RANK={value:['Value per $',r=>r.value,-1],cpu:['$ per 1k CPU',r=>r.cs?r.unit/r.cs*1000:null,1],gpu:['$ per 1k GPU',r=>r.gs?r.unit/r.gs*1000:null,1],
+ram:['$ per GB RAM',r=>r.ramf?r.unit/r.ramf:null,1],sto:['$ per TB',r=>r.stof?r.unit/r.stof*1000:null,1],eff:['CPU marks per W',r=>r.cs&&r.tdp?r.cs/r.tdp:null,-1],
+st:['$ per 1k single-thread',r=>r.st?r.unit/r.st*1000:null,1],tot:['Price per machine',r=>r.unit,1],cs:['CPU marks',r=>r.cs,-1],deal:['Value minus total',r=>r.gap,-1]};
+let D=null,rows=[],shown=200,sortKey=null,sortDir=1;
+const fmt=(v,d=0)=>v==null||isNaN(v)?'':v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=v=>v==null?'':'$'+fmt(v,v<10?2:0);
+function chips(id,vals){const el=$(id);el.innerHTML='';for(const v of vals){const l=document.createElement('label');l.className='on';l.innerHTML='<input type="checkbox" checked>'+v;l.querySelector('input').onchange=e=>{l.classList.toggle('on',e.target.checked);run()};el.append(l)}}
+const picked=id=>new Set([...$(id).querySelectorAll('label')].filter(l=>l.classList.contains('on')).map(l=>l.textContent));
+function median(a){a=a.filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[a.length>>1]:1}
+const HID=new Set(JSON.parse(localStorage.getItem('hidden_sellers')||'[]'));
+function saveHid(){localStorage.setItem('hidden_sellers',JSON.stringify([...HID]));$('hidsl').innerHTML=HID.size?[...HID].map(x=>'<button class="unhide" data-s="'+x.replace(/"/g,'&quot;')+'" title="Show this seller again">'+x.replace(/</g,'&lt;')+' ✕</button>').join(' '):'(none)';
+  for(const b of $('hidsl').querySelectorAll('button'))b.onclick=()=>{HID.delete(b.dataset.s);saveHid();run()}}
+document.addEventListener('click',e=>{const b=e.target.closest('.hide');if(!b)return;HID.add(b.dataset.s);saveHid();run()});
+function run(){
+  for(const r of D.rows){r.bid=r.qv!=null&&r.sk?Math.max(0,r.qv-(r.s||0)):null;r.gap=r.qv!=null?r.qv-r.tot:null}
+  for(const k of ['cpu','gpu','ram','sto','eff'])$('w_'+k+'_v').textContent=$('w_'+k).value;
+  const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),maxp=+$('maxp').value||D.max,F=picked('forms'),B=picked('brands'),BY=picked('buying');
+  const fill=$('fill').checked,rc=+$('ramcost').value||0,sc=+$('ssdcost').value||0;
+  const minram=+$('minram').value||0,minsto=+$('minsto').value||0,mincpu=+$('mincpu').value||0,mincores=+$('mincores').value||0,maxtdp=+$('maxtdp').value||0,minfb=+$('minfb').value||0;
+  rows=[];
+  for(const r of D.rows){
+    r.ramf=r.ram;r.stof=r.sto;r.ep=r.tot;r.added=[];r.qn=r.q||1;
+    if(fill&&r.f!=='Console'){if(r.ram===0){r.ramf=8;r.ep+=rc*r.qn;r.added.push('8 GB RAM')}if(r.sto===0){r.stof=256;r.ep+=sc*r.qn;r.added.push('256 GB SSD')}}
+    if(r.tot>maxp)continue;
+    if($('shipknown').checked&&!r.sk)continue;
+    if($('noparts').checked&&r.parts)continue;
+    if($('nolock').checked&&r.lock)continue;
+    if($('known').checked&&!r.cs&&r.f!=='Console')continue;
+    if($('dgpu').checked&&!r.dg)continue;
+    if($('ssd').checked&&!(r.stk||'').includes('SSD')&&!r.added.includes('256 GB SSD'))continue;
+    if(minram&&!(r.ramf>=minram))continue;
+    if(minsto&&!(r.stof>=minsto))continue;
+    if(mincpu&&!(r.cs>=mincpu))continue;
+    if(mincores&&!(r.cores>=mincores))continue;
+    if(maxtdp&&!(r.tdp&&r.tdp<=maxtdp))continue;
+    if(minfb&&r.fb&&+r.fb<minfb)continue;
+    if(HID.has(r.sl))continue;
+    if(r.live&&$('nolive').checked)continue;
+    if(!F.has(r.f)||!B.has(r.br))continue;
+    if(!r.b.split('/').some(x=>BY.has(BUY[x]||x)))continue;
+    if(q.length){const t=(r.t+' '+r.cpu+' '+r.gpu).toLowerCase();if(!q.every(w=>t.includes(w)))continue}
+    rows.push(r);
+  }
+  const m={cs:median(rows.map(r=>r.cs)),gs:median(rows.map(r=>r.gs)),ram:median(rows.map(r=>r.ramf)),sto:median(rows.map(r=>r.stof)),eff:median(rows.map(r=>r.cs&&r.tdp?r.cs/r.tdp:0))};
+  const w={cs:+$('w_cpu').value,gs:+$('w_gpu').value,ram:+$('w_ram').value,sto:+$('w_sto').value,eff:+$('w_eff').value};
+  for(const r of rows){r.unit=r.ep/r.qn;const u=w.cs*(r.cs||0)/m.cs+w.gs*(r.gs||0)/m.gs+w.ram*(r.ramf||0)/m.ram+w.sto*Math.min(r.stof||0,4*m.sto)/m.sto+w.eff*(r.cs&&r.tdp?r.cs/r.tdp:0)/m.eff;r.value=r.unit>0?u/r.unit*100:null}
+  const [lab,fn,dir]=RANK[$('rank').value];
+  for(const r of rows)r.metric=fn(r);
+  const key=sortKey||'metric',d=sortKey?sortDir:dir;
+  const get=k=>k==='eff_tot'?(r=>r.ep):(r=>r[k]);
+  const g=get(key);
+  rows.sort((a,b)=>{const x=g(a),y=g(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x-y)*d||(a.ep-b.ep)});
+  COLS[7][1]=lab;
+  $('hd').innerHTML=COLS.map(([k,l])=>'<th data-k="'+k+'" class="'+((sortKey||'metric')===k?'s'+(((sortKey?sortDir:dir)===1)?' up':''):'')+'">'+l+'</th>').join('');
+  for(const th of $('hd').children)th.onclick=()=>{const k=th.dataset.k;if(!k||k==='img')return;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=['t','eff_tot'].includes(k)?1:-1}if(k==='metric'){sortKey=null}run()};
+  shown=200;draw();
+  $('stats').textContent=rows.length.toLocaleString()+' of '+D.rows.length.toLocaleString()+' listings';
+}
+const BUY={FIXED_PRICE:'Buy It Now',AUCTION:'Auction',BEST_OFFER:'Best Offer'};
+function draw(){
+  const best=rows.length?rows[0].metric:null;
+  $('tb').innerHTML=rows.slice(0,shown).map((r,i)=>{
+    const tags=(r.c?'<span class="tag">'+r.c+'</span>':'')+r.b.split('/').map(x=>'<span class="tag'+(x==='AUCTION'?' a':'')+'">'+(BUY[x]||x)+(x==='AUCTION'&&r.bids!=null?' · '+r.bids+' bids':'')+'</span>').join('')+(r.parts?'<span class="tag r">Parts</span>':'')+(r.pt?'<span class="tag a">Parts listing, tested</span>':'')+(r.lock?'<span class="tag r">Locked</span>':'')+(r.added.length?'<span class="tag g">+ '+r.added.join(', ')+'</span>':'');
+    return '<tr'+(i<3?' class="best"':'')+'><td>'+(r.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+r.img.replace(/s-l\d+\./,'s-l140.')+'" onerror="if(!this.dataset.p){this.dataset.p=1;this.src=\'https://wsrv.nl/?w=112&url=\'+encodeURIComponent(this.src)}">':'')+'</td>'+
+    '<td class="t"><a href="'+r.u+'" target="_blank" rel="noopener">'+r.t.replace(/</g,'&lt;')+'</a><div class="sub">'+tags+' '+r.f+(r.loc?' · '+r.loc:'')+(r.n?' · '+r.n:'')+'</div></td>'+
+    '<td class="sl">'+(r.sl?'<a href="https://www.ebay.com/usr/'+encodeURIComponent(r.sl)+'" target="_blank" rel="noopener">'+r.sl.replace(/</g,'&lt;')+'</a>'+(r.live?' <span class="tag a">Live</span>':'')+' <button class="hide" data-s="'+r.sl.replace(/"/g,'&quot;')+'" title="Hide this seller">✕</button>':'')+'<div class="sub">'+(r.fb?r.fb+'% positive':'')+'</div></td>'+
+    '<td class="n">'+money(r.ep)+'<div class="sub">'+money(r.p)+(r.sk?(r.s?' + '+money(r.s):' + free'):' + ?')+(r.added.length?' + parts':'')+(r.qn>1?'<br>lot of '+r.qn+' · '+money(r.unit)+' each':'')+'</div></td>'+
+    '<td class="n">'+(r.qv==null?'':money(r.qv))+'<div class="sub" title="'+(r.qw||'').replace(/"/g,'&quot;')+'">'+(r.qw||'')+'</div></td>'+
+    '<td class="n">'+(r.bid==null?'':'<b'+(r.bid>=r.p?' style="color:#1a7f37"':'')+'>'+money(r.bid)+'</b>')+'<div class="sub">'+(r.qv==null?'':r.sk?'value − '+money(r.s||0)+' delivery':'delivery unknown')+'</div></td>'+
+    '<td class="n">'+fmt(r.cs)+'<div class="sub">'+(r.cpu||'').replace(/ @.*/,'')+(r.cores?' · '+r.cores+'c':'')+(r.tdp?' · '+r.tdp+' W':'')+'</div></td>'+
+    '<td class="n">'+fmt(r.gs)+'<div class="sub">'+(r.gpu||'')+'</div></td>'+
+    '<td class="n">'+(r.ramf==null?'':fmt(r.ramf,r.ramf<1?3:0)+' GB')+'</td>'+
+    '<td class="n">'+(r.stof==null?'':(r.stof>=1000?fmt(r.stof/1000,1)+' TB':fmt(r.stof)+' GB'))+'<div class="sub">'+(r.stk||'')+'</div></td>'+
+    '<td class="n">'+(r.metric==null?'':fmt(r.metric,r.metric<10?2:0))+'</td></tr>'}).join('');
+  $('more').style.display=rows.length>shown?'':'none';
+}
+saveHid();
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  D=d;$('maxp').value=d.max;$('maxp').max=d.max;
+  $('meta').textContent='Updated '+d.pulled+' · eBay US, up to $'+d.max+' with delivery to '+d.zip;
+  const cnt=k=>[...new Set(d.rows.map(r=>r[k]))].sort((a,b)=>d.rows.filter(r=>r[k]===b).length-d.rows.filter(r=>r[k]===a).length);
+  chips('forms',cnt('f'));chips('brands',cnt('br'));chips('buying',['Buy It Now','Auction','Best Offer']);
+  for(const el of document.querySelectorAll('aside input,aside select'))el.addEventListener(el.type==='search'||el.type==='number'?'input':'change',run);
+  $('more').onclick=()=>{shown+=200;draw()};
+  run();
+});
+</script>
+</body>
+</html>
