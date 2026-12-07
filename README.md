@@ -36,3 +36,9 @@ python3 -m http.server --bind 127.0.0.1 --directory docs
 
 - eBay US Browse API supplies listings and delivery quotes.
 - PassMark supplies CPU and GPU benchmark scores.
+
+## License
+
+- [PolyForm Noncommercial 1.0.0](LICENSE.md): people, nonprofits, schools, public research, and government bodies may use, copy, change, and share it; commercial use is not allowed.
+- Credit is appreciated but not required.
+- The license covers this repository's code. Data gathered from other sites stays with its sources.
